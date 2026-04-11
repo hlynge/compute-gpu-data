@@ -9,7 +9,13 @@ wheels/
 # Virtual environments
 .venv
 
-# Environment and data
+# Environment
 .env
-data/
+
+# Large local-only data (historical backfill)
+data/processed/
+data/raw/aws_spot/zenodo_*
+data/raw/aws_spot/all_regions.parquet
+
+# Notebooks
 .ipynb_checkpoints/
