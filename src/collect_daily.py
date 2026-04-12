@@ -33,11 +33,19 @@ def main():
     logger.info(f"=== Daily collection: {today} ===")
 
     # ── GPU PRICES ──
-    # AWS
+    # AWS — collect and save a daily snapshot (the main file is gitignored)
     try:
         from src.collectors.aws_spot import collect_all as aws_collect
         logger.info("Collecting AWS spot prices...")
         aws_collect()
+        # Save a daily snapshot that git can track
+        aws_all = DATA_RAW / "aws_spot" / "all_regions.parquet"
+        aws_daily_dir = DATA_RAW / "aws_spot" / "daily"
+        aws_daily_dir.mkdir(parents=True, exist_ok=True)
+        if aws_all.exists():
+            import shutil
+            shutil.copy2(aws_all, aws_daily_dir / f"snapshot_{today}.parquet")
+            logger.info(f"  AWS daily snapshot saved")
     except Exception as e:
         logger.error(f"AWS collection failed: {e}")
 
@@ -74,15 +82,24 @@ def main():
         logger.error(f"GCP collection failed: {e}")
 
     # ── ELECTRICITY ──
-    # CAISO
+    # CAISO — delete cache to force fresh fetch of last 7 days
     try:
         from src.collectors.caiso import collect_all as caiso_collect
         logger.info("Collecting CAISO electricity...")
-        # Only fetch last 7 days
         from datetime import timedelta
+        # Remove cache so it doesn't skip the fetch
+        caiso_cache = DATA_RAW / "caiso" / "caiso_hourly.parquet"
+        if caiso_cache.exists():
+            caiso_cache.unlink()
         end = datetime.now(timezone.utc)
         start = end - timedelta(days=7)
-        caiso_collect(start=start.strftime("%Y-%m-%d"), end=end.strftime("%Y-%m-%d"))
+        df = caiso_collect(start=start.strftime("%Y-%m-%d"), end=end.strftime("%Y-%m-%d"))
+        # Save as daily snapshot
+        caiso_daily_dir = DATA_RAW / "caiso" / "daily"
+        caiso_daily_dir.mkdir(parents=True, exist_ok=True)
+        if not df.empty:
+            df.to_parquet(caiso_daily_dir / f"snapshot_{today}.parquet", index=False)
+            logger.info(f"  CAISO daily snapshot: {len(df)} rows")
     except Exception as e:
         logger.error(f"CAISO collection failed: {e}")
 
@@ -100,10 +117,13 @@ def main():
         logger.error(f"ENTSO-E collection failed: {e}")
 
     # ── GAS PRICES ──
-    # Henry Hub (EIA)
+    # Henry Hub (EIA) — delete cache to force fresh fetch
     try:
         from src.collectors.eia import collect_henry_hub
         logger.info("Collecting Henry Hub gas prices...")
+        eia_cache = DATA_RAW / "eia" / "henry_hub.parquet"
+        if eia_cache.exists():
+            eia_cache.unlink()
         collect_henry_hub()
     except Exception as e:
         logger.error(f"EIA collection failed: {e}")

@@ -16,6 +16,11 @@ wheels/
 data/processed/
 data/raw/aws_spot/zenodo_*
 data/raw/aws_spot/all_regions.parquet
+data/raw/aws_spot/*.parquet
+!data/raw/aws_spot/daily/
+
+# CAISO cache (daily snapshots are tracked)
+data/raw/caiso/caiso_hourly.parquet
 
 # Notebooks
 .ipynb_checkpoints/
