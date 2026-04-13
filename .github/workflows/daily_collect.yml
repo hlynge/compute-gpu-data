@@ -2,8 +2,10 @@ name: Daily Data Collection
 
 on:
   schedule:
-    # Run at 06:17 UTC daily (off-minute to avoid load spikes)
+    # Primary: 06:17 UTC daily
     - cron: '17 6 * * *'
+    # Backup: 08:47 UTC daily (in case primary is skipped)
+    - cron: '47 8 * * *'
   workflow_dispatch:  # Allow manual trigger
 
 jobs:
@@ -44,10 +46,23 @@ jobs:
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
 
+      - name: Check if already collected today
+        id: check
+        run: |
+          TODAY=$(date -u +%Y-%m-%d)
+          if git log --oneline -1 | grep -q "Daily data collection $TODAY"; then
+            echo "already_collected=true" >> $GITHUB_OUTPUT
+            echo "Data already collected today, skipping"
+          else
+            echo "already_collected=false" >> $GITHUB_OUTPUT
+          fi
+
       - name: Run daily collection
+        if: steps.check.outputs.already_collected != 'true'
         run: uv run python -m src.collect_daily
 
       - name: Commit and push data
+        if: steps.check.outputs.already_collected != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
