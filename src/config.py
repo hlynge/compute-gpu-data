@@ -1,6 +1,7 @@
 """Configuration for energy-cloud data collection pipeline."""
 
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -61,4 +62,4 @@ ENTSOE_ZONES = {
 
 # Panel date range
 PANEL_START = "2018-01-01"
-PANEL_END = "2026-04-01"
+PANEL_END = datetime.now(timezone.utc).strftime("%Y-%m-%d")  # always "today"
