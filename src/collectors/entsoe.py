@@ -51,8 +51,18 @@ def collect_all(start: str = PANEL_START, end: str = PANEL_END):
     for zone_name, zone_code in ENTSOE_ZONES.items():
         checkpoint = OUTPUT_DIR / f"{zone_name}.parquet"
         if checkpoint.exists():
-            logger.info(f"Loading cached {zone_name}")
-            df = pd.read_parquet(checkpoint)
+            existing = pd.read_parquet(checkpoint)
+            last_ts = existing["timestamp_utc"].max()
+            fetch_start = last_ts.strftime("%Y-%m-%d")
+            logger.info(f"Resuming {zone_name} from {fetch_start} ({len(existing)} existing rows)")
+            new_df = collect_zone(zone_name, zone_code, fetch_start, end)
+            if not new_df.empty:
+                df = pd.concat([existing, new_df]).drop_duplicates(subset=["timestamp_utc", "market"])
+                df.to_parquet(checkpoint, index=False)
+                logger.info(f"Updated {zone_name}: {len(df)} total rows (+{len(df)-len(existing)} new)")
+            else:
+                df = existing
+                logger.info(f"No new data for {zone_name}")
         else:
             df = collect_zone(zone_name, zone_code, start, end)
             df.to_parquet(checkpoint, index=False)
