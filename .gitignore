@@ -24,3 +24,6 @@ data/raw/caiso/caiso_hourly.parquet
 
 # Notebooks
 .ipynb_checkpoints/
+
+# macOS
+.DS_Store

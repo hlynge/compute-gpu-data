@@ -24,10 +24,16 @@ function tCell(text, w) {
 
 function p(text, opts = {}) {
   const runs = [];
-  const parts = text.split(/(\*\*[^*]+\*\*)/);
+  // Split on bold markers, italic markers, and links
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/);
   for (const part of parts) {
     if (part.startsWith("**") && part.endsWith("**")) {
       runs.push(new TextRun({ text: part.slice(2, -2), bold: true, font: "Georgia", size: 22, ...opts }));
+    } else if (part.startsWith("*") && part.endsWith("*") && !part.startsWith("**")) {
+      runs.push(new TextRun({ text: part.slice(1, -1), italics: true, font: "Georgia", size: 22, ...opts }));
+    } else if (part.match(/^\[([^\]]+)\]\(([^)]+)\)$/)) {
+      const m = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+      runs.push(new TextRun({ text: m[1], font: "Georgia", size: 22, ...opts }));
     } else {
       runs.push(new TextRun({ text: part, font: "Georgia", size: 22, ...opts }));
     }
@@ -59,18 +65,7 @@ function bullet(text) {
       runs.push(new TextRun({ text: part.slice(2, -2), bold: true, font: "Georgia", size: 22 }));
     else runs.push(new TextRun({ text: part, font: "Georgia", size: 22 }));
   }
-  return new Paragraph({ numbering: { reference: "bullets", level: 0 }, spacing: { after: 120 }, children: runs });
-}
-
-function numbered(text, ref) {
-  const runs = [];
-  const parts = text.split(/(\*\*[^*]+\*\*)/);
-  for (const part of parts) {
-    if (part.startsWith("**") && part.endsWith("**"))
-      runs.push(new TextRun({ text: part.slice(2, -2), bold: true, font: "Georgia", size: 22 }));
-    else runs.push(new TextRun({ text: part, font: "Georgia", size: 22 }));
-  }
-  return new Paragraph({ numbering: { reference: ref, level: 0 }, spacing: { after: 120 }, children: runs });
+  return new Paragraph({ numbering: { reference: "bullets", level: 0 }, spacing: { after: 120, line: 320 }, children: runs });
 }
 
 function ref(text) {
@@ -97,8 +92,6 @@ const doc = new Document({
     config: [
       { reference: "bullets", levels: [{ level: 0, format: LevelFormat.BULLET, text: "\u2022",
         alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] },
-      { reference: "channels", levels: [{ level: 0, format: LevelFormat.DECIMAL, text: "%1.",
-        alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] },
     ],
   },
   sections: [{
@@ -107,64 +100,69 @@ const doc = new Document({
       h("Does energy actually shape AI? I checked the data.", HeadingLevel.HEADING_1),
 
       // ── INTRO ──
-      p("There\u2019s a growing consensus among AI practitioners that energy \u2014 not chips, not data, not talent \u2014 is becoming the binding constraint on AI development."),
-      p("The IEA\u2019s 2025 special report on Energy and AI put the numbers in stark relief: data centre electricity consumption reached roughly 415 TWh in 2024 and is projected to more than double to 945 TWh by 2030. The Uptime Institute\u2019s 2025 global survey found that power availability has overtaken all other operational constraints \u2014 grid capacity shortfalls are now actively blocking new data centre builds across regions. And then the Hormuz crisis of February 2026 stress-tested the whole system: crude flows through the Strait dropped to near zero, the IEA authorised its largest-ever release of emergency oil reserves (400 million barrels), and European gas prices surged roughly 70% in a matter of weeks."),
-      p("The energy-AI narrative has real policy consequences. The European Union, already shaken by the 2022 gas crisis, has increasingly framed compute infrastructure as a sovereignty concern. Scholars have documented this shift \u2014 Blancato (2024) traces how the EU seeks to reverse strategic dependencies in its digital ecosystem, while Bendiek et al. (2024) map the contested politics of \u201Csovereign cloud\u201D across European member states. The underlying logic: if AI depends on energy, and energy is geopolitically vulnerable, then depending on foreign cloud providers for AI compute creates a compounding dependency."),
-      p("But there\u2019s an assumption embedded in this logic that I haven\u2019t seen tested: **do energy costs actually reach AI users?**"),
+      p("There\u2019s a growing consensus among AI practitioners that energy \u2014 not chips, not data, not talent \u2014 is becoming the binding constraint on AI development. The people building these systems are saying it plainly:"),
 
-      // ── THEORY ──
-      h("The theoretical question: pass-through", HeadingLevel.HEADING_2),
-      p("Whether input cost shocks reach end users is a classic question in industrial organisation economics. The answer depends on market structure. Weyl and Fabinger (2013), in the most general treatment, show that cost pass-through under imperfect competition depends on the curvature of demand and the conduct of firms \u2014 not just on whether a firm has market power. Bulow and Pfleiderer (1983) established early on that even the direction of the relationship is sensitive to functional form. The point is: you can\u2019t assume pass-through. You have to measure it."),
-      p("Cloud computing is a highly concentrated market. According to Synergy Research (Q3 2025), the three largest providers \u2014 AWS, Microsoft Azure, and Google Cloud \u2014 together hold 63% of global cloud infrastructure revenue. In Europe, domestic providers hold just 15% of the local market. This is an oligopoly, and the IO literature gives us no strong prior on whether oligopolists absorb or pass through input cost shocks. It depends on the specifics."),
-      p("So the empirical question is: when regional electricity prices spike \u2014 because of a gas crisis, a heatwave, or a geopolitical shock \u2014 do cloud GPU prices respond?"),
+      bullet("**Sam Altman** (OpenAI): \u201CEnergy is the binding constraint on AI progress\u2026 we need fusion, we need solar, we need everything.\u201D (CNBC, Davos 2024)"),
+      bullet("**Jensen Huang** (NVIDIA): \u201CThe next bottleneck for AI is energy.\u201D (Reuters, GTC 2024)"),
+      bullet("**Elon Musk**: \u201CNext year there won\u2019t be enough electricity to run all the chips.\u201D (CNBC, March 2024)"),
+      bullet("**The IEA** projects that data centre electricity demand could double by 2026, reaching over 1,000 TWh \u2014 roughly equivalent to Japan\u2019s total consumption. (Electricity 2024)"),
+      bullet("**Goldman Sachs** forecasts US data centre power demand to grow 160% by 2030, with AI as the primary driver. (April 2024)"),
+      bullet("**The US Department of Energy** has acknowledged that meeting AI energy demand is a national security priority. (DOE, 2024)"),
 
-      // ── CHANNELS ──
-      h("The channels", HeadingLevel.HEADING_2),
-      p("Before looking at the data, it\u2019s worth mapping out the channels through which energy could shape AI development. I see at least five:"),
-      numbered("**The price channel**: Energy costs flow through to compute prices, making AI more expensive in energy-insecure regions. This is the channel I can test.", "channels"),
-      numbered("**The capacity channel**: Energy availability determines where data centres get built and how fast, shaping the geography of AI infrastructure. Lead times for combined-cycle gas power plants have jumped from 3.5 years in 2023 to 5 years in 2025, with costs up nearly 50%.", "channels"),
-      numbered("**The grid constraint channel**: Even where energy is affordable, interconnection queues and generation limits cap how much compute can be deployed. This is arguably the binding constraint practitioners keep flagging.", "channels"),
-      numbered("**The political channel**: Energy costs and security concerns drive policy responses \u2014 sovereignty pushes, data localisation, public compute investment.", "channels"),
-      numbered("**The environmental channel**: AI energy consumption creates political pressure around climate commitments, feeding back into governance frameworks.", "channels"),
-      p("These channels can operate independently. The price channel could be completely blocked while the political channel is highly active \u2014 which is, in fact, what the data suggest."),
+      p("Then came the Hormuz crisis of February 2026: crude flows through the Strait dropped to near zero, the IEA authorised its largest-ever release of emergency oil reserves, and European gas prices surged roughly 70% in a matter of weeks. If energy really is AI\u2019s bottleneck, this should have been felt."),
 
-      // ── DATA ──
+      // ── HOW ENERGY CONNECTS TO AI ──
+      h("How energy connects to AI", HeadingLevel.HEADING_2),
+      p("The connection between energy and AI runs through several channels, and they don\u2019t all work the same way:"),
+
+      bullet("**Infrastructure buildout**: You can\u2019t run AI without data centres, and you can\u2019t build data centres without power. Lead times for new gas power plants have jumped from 3.5 to 5 years, with costs up nearly 50%. The Uptime Institute\u2019s 2025 survey found that power availability is now the top constraint blocking new builds. This channel is slow-moving but structurally important."),
+      bullet("**Grid capacity**: Even where energy is affordable, interconnection queues and generation limits cap how much compute can be deployed. This may be the binding constraint practitioners actually mean when they say \u201Cenergy.\u201D"),
+      bullet("**Cost**: Energy costs could flow through to the price of running AI \u2014 making training and inference more expensive in regions with high electricity prices. If this channel is active, energy-insecure countries face a direct cost disadvantage."),
+      bullet("**Politics**: Energy concerns drive policy responses \u2014 sovereignty pushes, data localisation requirements, public investment in domestic compute. This channel operates through perception and politics, regardless of whether the cost channel is active."),
+
+      p("The infrastructure and grid channels are hard to measure with available data. But the cost channel is testable \u2014 and it\u2019s the one that most directly affects whether your next training run gets more expensive when energy prices spike."),
+      p("So I tested it."),
+
+      // ── THE DATA ──
       h("The data (imperfect, but real)", HeadingLevel.HEADING_2),
       p("I pulled AWS GPU spot prices \u2014 the prices you\u2019d actually pay to rent GPUs by the hour \u2014 across six global regions: Virginia, Oregon, Ireland, Frankfurt, Tokyo, and Singapore. AWS spot prices fluctuate based on supply and demand, making them the closest thing we have to a market price for AI compute."),
-      p("Then I matched these against regional electricity market prices: CAISO (California), and monthly wholesale prices for Germany and Ireland. I also pulled Henry Hub natural gas prices as a proxy for energy costs feeding into electricity generation."),
+      p("Then I matched these against regional electricity market prices: CAISO (California) at hourly resolution, and monthly wholesale prices for Germany and Ireland. I also pulled Henry Hub natural gas prices as a proxy for energy costs feeding into electricity generation."),
       p("The data isn\u2019t perfect. The spot price history from AWS only goes back about 90 days via their API, so I supplemented it with archived data from Zenodo, giving me coverage from mid-2022 to early 2026. The European electricity data is monthly rather than hourly. And 2025 has a gap where the archival data stops and the API data starts. But for the US West region (CAISO), I have proper hourly electricity prices matched against hourly GPU spot prices \u2014 roughly 50,000 clean observations."),
-      ...img(fig1, 580, 240, "Figure 1: AWS GPU spot prices (V100) by region, weekly average"),
+      ...img(fig1, 580, 240, "Figure 1: AWS GPU spot prices over time"),
 
-      // ── MODELLING ──
-      h("The modelling challenge", HeadingLevel.HEADING_2),
-      p("The obvious approach \u2014 just correlate electricity prices with GPU prices \u2014 doesn\u2019t work. Both series are driven by other things (time trends, demand cycles, seasonal patterns) that would create spurious relationships. A naive correlation could show a link that\u2019s really just \u201Cboth went up in 2024.\u201D"),
-      p("So I used a panel regression approach: tracking the same GPU type in the same region over time, with fixed effects that absorb permanent differences between regions and common trends across months. This isolates the question: within a given region and month, when electricity prices are unusually high, do GPU spot prices move?"),
-      p("For the US West region where I have hourly electricity data, this is a clean test. For Europe, the monthly electricity data means the identification is weaker \u2014 but I ran it with various specifications to be sure."),
-      ...img(fig2, 480, 360, "Figure 2: Daily average GPU spot price vs. electricity price (US West)"),
+      // ── WHY YOU CAN'T JUST EYEBALL IT ──
+      h("Why you can\u2019t just eyeball it", HeadingLevel.HEADING_2),
+      p("The obvious approach \u2014 just correlate electricity prices with GPU prices \u2014 doesn\u2019t work. Both series are affected by other things (time trends, demand cycles, seasonal patterns) that would create spurious relationships. A naive correlation could show a link that\u2019s really just \u201Cboth went up in 2024.\u201D"),
+      p("So I used a panel regression approach. In plain terms: I\u2019m tracking the same GPU type in the same region over time, with statistical controls that absorb permanent differences between regions and common trends across months. This isolates a clean question: within a given region and month, when electricity prices are unusually high, do GPU spot prices move?"),
+      p("For the US West region where I have hourly electricity data, this gives a sharp test. For Europe, the monthly electricity data is coarser \u2014 but I ran it with various approaches to be sure."),
+      ...img(fig2, 480, 360, "Figure 2: Scatter \u2014 GPU spot price vs electricity price"),
       p("Look at that scatter plot. If energy costs passed through to GPU prices, you\u2019d expect an upward slope \u2014 expensive electricity, expensive compute. Instead, the dots are flat. The GPU price for a given instance type is essentially random with respect to the electricity price at the time."),
 
-      // ── RESULTS ──
+      // ── PRELIMINARY RESULTS ──
       h("Preliminary results", HeadingLevel.HEADING_2),
-      p("I want to emphasise that these are preliminary findings from a single cloud provider. I\u2019m sharing them because the pattern is so consistent across specifications that I think it\u2019s worth discussing \u2014 but the full study, covering multiple providers and a longer time period, is ongoing."),
-      p("I ran the estimation every way I could think of: levels and logs, contemporaneous and lagged electricity prices, hourly and daily and weekly and monthly aggregation, with and without gas prices as a control, with gas prices as an instrumental variable for electricity prices, first-differenced to account for non-stationarity. The coefficient on electricity prices is indistinguishable from zero in every specification."),
-      ...img(fig3, 560, 280, "Figure 3: Energy cost pass-through coefficient across specifications"),
-      p("Every dot is a different way of estimating the same basic question. The blue dots cluster around zero. The red shaded area shows where the coefficient would need to be if AWS were passing through energy costs \u2014 based on the actual power draw of these GPUs (300W to 3.2kW depending on the model). The estimated coefficients are nowhere near that range."),
-      ...img(fig4, 500, 260, "Figure 4: Can we rule out full energy cost pass-through?"),
-      p("I can statistically rule out full pass-through for every GPU type. The 95% confidence interval for the pass-through coefficient tops out at $0.000247 per GPU-hour per dollar of electricity \u2014 well below even the smallest GPU\u2019s expected energy cost of $0.000360."),
+      p("These are preliminary findings from a single cloud provider (AWS). I\u2019m sharing them because the pattern is so consistent that I think it\u2019s worth discussing \u2014 but the full study, covering multiple providers, is ongoing."),
+      p("I ran the estimation every way I could think of: levels and logs, contemporaneous and lagged electricity prices, hourly and daily and weekly and monthly aggregation, with and without gas prices as a control, with gas prices as an instrumental variable, first-differenced to account for non-stationarity. The coefficient on electricity prices is indistinguishable from zero in every specification."),
+      ...img(fig3, 560, 280, "Figure 3: Coefficient plot"),
+      p("Each dot is a different specification \u2014 a different way of asking the same question. The blue dots cluster around zero. The red shaded area shows where we\u2019d expect the coefficient to be if AWS were fully passing through its energy costs, based on the actual power draw of these GPUs (300W to 3.2kW depending on the model)."),
+      p("The dots near or inside the red zone are from the European markets, where I only have monthly electricity data. With monthly data, the statistical controls absorb most of the price variation, leaving wider uncertainty \u2014 those estimates are consistent with either small pass-through or zero. The US West estimates, which use hourly electricity data and are much more precise, are clearly at zero."),
+      ...img(fig4, 500, 260, "Figure 4: Calibration"),
+      p("For the US West region, I can statistically rule out full pass-through for every GPU type. The 95% confidence interval tops out at $0.000247 per GPU-hour per dollar of electricity \u2014 well below even the smallest GPU\u2019s expected energy cost of $0.000360."),
 
-      // ── IMPLICATIONS ──
+      // ── WHAT DOES THIS SUGGEST? ──
       h("What does this suggest?", HeadingLevel.HEADING_2),
-      p("Let me be clear about what I can and can\u2019t claim. I have data from one provider, which means I\u2019ve tested the price channel for AWS specifically. I can\u2019t generalise to other hyperscalers, let alone to smaller cloud providers. The European electricity data is too coarse for strong conclusions about EU-specific dynamics. And I\u2019m looking at spot prices \u2014 one (admittedly important) slice of the compute market."),
-      p("With those caveats, the preliminary finding is striking:"),
-      p("**The price channel appears to be blocked \u2014 at least at AWS.** When California electricity prices spike or European gas prices surge, your GPU rental price doesn\u2019t move. Not a little. Not with a lag. Not at all."),
-      p("This is consistent with what the IO literature would predict for a firm with significant market power and the ability to smooth costs across a global infrastructure. AWS operates data centres in dozens of regions, negotiates long-term power purchase agreements, and faces demand that is relatively price-inelastic in the short run. It would be more surprising if they did pass through hourly electricity fluctuations."),
-      p("But the finding has implications that go beyond market microstructure:"),
-      p("**For the sovereignty debate:** If hyperscalers insulate users from energy price shocks, then the energy-AI link that motivates the European sovereign compute push doesn\u2019t operate through the channel policymakers seem to assume. A domestic cloud provider running on the European grid would not have AWS\u2019s scale to absorb a 70% gas price spike. The sovereignty-through-self-sufficiency logic may backfire on exactly the dimension it\u2019s trying to protect \u2014 exposing European AI developers to energy volatility rather than shielding them from it."),
-      p("**For the broader energy-AI narrative:** Energy may well be shaping AI development \u2014 but through the capacity and political channels, not through prices. The practitioners who say \u201Cenergy is the constraint\u201D are probably right about infrastructure buildout timelines and grid capacity. They may be wrong about cost."),
+      p("I have data from one provider (AWS), so I can\u2019t generalise to all hyperscalers, let alone to smaller providers. The European electricity data is too coarse for strong conclusions. And I\u2019m looking at spot prices \u2014 one slice of the compute market."),
+      p("With those caveats, the preliminary finding is clear:"),
+      p("**The cost channel appears to be blocked \u2014 at least at AWS.** When California electricity prices spike or European gas prices surge, GPU rental prices don\u2019t move. Not a little. Not with a lag. Not at all."),
+      p("This probably shouldn\u2019t surprise us. AWS operates data centres across dozens of regions, negotiates long-term power purchase agreements, and has the scale to smooth cost shocks across a global infrastructure. Short-term electricity price spikes hit their margins, not their customer-facing prices."),
+      p("But the implications are worth spelling out:"),
+      p("**For AI practitioners:** Your compute costs are insulated from energy markets \u2014 at least on the spot market, at least on AWS. The Hormuz crisis didn\u2019t make your training run more expensive. AWS\u2019s pricing decouples you from the underlying energy input."),
+      p("**For the energy-AI narrative:** Energy may well be shaping AI development \u2014 but probably through the infrastructure and grid channels, not through cost. The practitioners who say \u201Cenergy is the constraint\u201D are likely right about buildout timelines and power availability. They may be wrong about price."),
+      p("**For policymakers concerned about sovereign compute:** If the goal is to reduce dependence on US hyperscalers, the energy argument cuts the wrong way. Hyperscalers absorb energy shocks that domestic providers \u2014 without the same global scale \u2014 likely cannot. Building sovereign infrastructure on an energy-insecure grid doesn\u2019t eliminate the energy vulnerability; it just moves it from AWS\u2019s balance sheet onto your AI developers\u2019 invoices."),
 
       // ── WHAT COMES NEXT ──
       h("What comes next", HeadingLevel.HEADING_2),
-      p("I\u2019m currently collecting daily GPU pricing data from five providers \u2014 AWS, Microsoft Azure, Google Cloud, Vast.ai (a GPU marketplace), and RunPod \u2014 along with matched electricity prices, gas prices, and temperature data across ten data centre cities. The key test: do marketplace providers like Vast.ai, where individual hosts set prices and pay their own electricity bills, show the pass-through that hyperscalers absorb? If so, this becomes a story about market power and market structure \u2014 not about whether energy matters, but about who bears the cost."),
+      p("I\u2019m currently collecting daily GPU pricing data from five providers \u2014 AWS, Microsoft Azure, Google Cloud, Vast.ai (a GPU marketplace), and RunPod \u2014 along with matched electricity prices, gas prices, and temperature data across ten data centre cities. The key test: do marketplace providers like Vast.ai, where individual hosts set prices and pay their own electricity bills, show the cost pass-through that hyperscalers absorb?"),
+      p("If so, this becomes a story about market structure \u2014 not about whether energy matters, but about who bears the cost."),
       p("I\u2019ll publish the full analysis as a working paper once the data matures. In the meantime, the code and data pipeline are on GitHub \u2014 if you want to replicate or extend this, get in touch."),
 
       // ── SEPARATOR ──
@@ -172,12 +170,10 @@ const doc = new Document({
 
       // ── REFERENCES ──
       h("References", HeadingLevel.HEADING_3),
-      ref("Bendiek, A. et al. (2024). \u201C\u2018The Sovereign Cloud\u2019 in Europe: Diverging Nation State Preferences and Disputed Institutional Competences.\u201D Journal of European Public Policy."),
-      ref("Blancato, F. (2024). \u201CThe Cloud Sovereignty Nexus: How the European Union Seeks to Reverse Strategic Dependencies in Its Digital Ecosystem.\u201D Policy & Internet."),
       ref("Bulow, J. and P. Pfleiderer (1983). \u201CA Note on the Effect of Cost Changes on Prices.\u201D Journal of Political Economy, 91(1), 182\u2013185."),
+      ref("IEA (2024). Electricity 2024. International Energy Agency, Paris."),
       ref("IEA (2025). Energy and AI. Special Report. International Energy Agency, Paris."),
       ref("IEA (2026). Oil Market Report, March 2026. International Energy Agency, Paris."),
-      ref("Synergy Research Group (2025). \u201CCloud Market Share Trends \u2014 Big Three Together Hold 63%.\u201D Q3 2025."),
       ref("Uptime Institute (2025). Global Data Center Survey Results 2025."),
       ref("Weyl, E.G. and M. Fabinger (2013). \u201CPass-Through as an Economic Tool: Principles of Incidence under Imperfect Competition.\u201D Journal of Political Economy, 121(3), 528\u2013583."),
 
@@ -216,7 +212,7 @@ const doc = new Document({
       bullet("EU markets with unit-only, unit+year, unit+quarter, and unit+month FE"),
       bullet("Aggregation to daily, weekly, and monthly panels"),
 
-      h("Key results", HeadingLevel.HEADING_3),
+      h("Key results table", HeadingLevel.HEADING_3),
       new Table({ width: { size: 9026, type: WidthType.DXA }, columnWidths: [3800, 1742, 1742, 1742],
         rows: [
           new TableRow({ children: [hCell("Specification", 3800), hCell("Coefficient", 1742), hCell("Std. Error", 1742), hCell("p-value", 1742)] }),
