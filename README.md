@@ -4,8 +4,8 @@ Daily prices for cloud GPU compute, collected alongside the electricity and gas
 prices of the regions where the GPUs run. Built to test whether the cost of
 energy shows up in the price of GPU compute.
 
-The analysis lives in
-[hlynge/compute-gpu-analysis](https://github.com/hlynge/compute-gpu-analysis).
+The analysis lives in a companion repository, `hlynge/compute-gpu-analysis`,
+which is private for now.
 
 ## Sources
 
