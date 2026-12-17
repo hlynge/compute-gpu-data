@@ -42,3 +42,9 @@ uv run python -m src.merge
 - Daily collection started on 13 April 2026.
 - **AWS spot prices stop on 10 October 2026**, when the AWS account used for
   collection closed. The other GPU sources continue.
+
+## License
+
+Data: [CC BY 4.0](LICENSE) · Code: [MIT](LICENSE-CODE).
+Prices and energy data come from the providers named above; please credit them
+as the original sources.
