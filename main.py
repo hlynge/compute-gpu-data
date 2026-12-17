@@ -1,5 +1,5 @@
 def main():
-    print("Hello from energy-cloud!")
+    print("Hello from compute-gpu-data!")
 
 
 if __name__ == "__main__":

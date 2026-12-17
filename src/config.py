@@ -1,4 +1,4 @@
-"""Configuration for energy-cloud data collection pipeline."""
+"""Configuration for the compute-gpu-data collection pipeline."""
 
 import os
 from datetime import datetime, timezone

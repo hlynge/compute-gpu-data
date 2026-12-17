@@ -1,7 +1,7 @@
 [project]
-name = "energy-cloud"
+name = "compute-gpu-data"
 version = "0.1.0"
-description = "Add your description here"
+description = "Daily GPU spot prices and energy prices"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
