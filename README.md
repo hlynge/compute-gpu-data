@@ -18,7 +18,7 @@ The analysis lives in
 | Gas | Henry Hub (EIA), Dutch TTF | `eia.py`, `collect_daily.py` |
 | Controls | Temperature at data-centre locations (Open-Meteo) | `collect_daily.py` |
 
-Historical AWS spot prices before 2026 come from a public Zenodo archive
+Historical AWS spot prices for 2022–2024 come from a public Zenodo archive
 (`zenodo_spot.py`).
 
 ## How it runs
